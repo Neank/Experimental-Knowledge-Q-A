@@ -17,7 +17,7 @@
 # 1. 主程序
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt --index-url https://pypi.org/simple
-Copy-Item .env.example .env      # 然后填三个模型的地址与密钥
+Copy-Item .env.example .env      # 然后填三个模型的地址与密钥（模板里没有真实密钥）
 
 # 2. MinerU（自己一个 venv，不要装 torch）
 cd services\mineru
@@ -30,6 +30,7 @@ cd ..\lightrag
 python -m venv venv
 .\venv\Scripts\pip install "lightrag-hku[api]==1.5.8" --index-url https://pypi.org/simple
 # 配置在 services\lightrag\.env，端口 9621，WORKING_DIR 指向本项目 data\lightrag
+Copy-Item .env.example .env      # 填 LightRAG 自己的模型密钥；注意它和主程序是两份配置
 ```
 
 ## 启动与停止
