@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>液体火箭发动机试验知识问答</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <!-- 标识位：交付时用获授权使用的 logo.svg 替换本文件，不自行绘制近似图形 -->
+    <div class="logo-slot" id="logoSlot" title="标识位：请替换 web/assets/logo.svg">
+      <img id="logoImg" src="assets/logo.svg" alt="" onerror="this.style.display='none';document.getElementById('logoText').style.display='block'" />
+      <div class="logo-text" id="logoText">中国航天<br /><span>CHINA AEROSPACE</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="titles">
+      <h1>液体火箭发动机试验知识问答</h1>
+      <p>试验报告 · 故障案例 · 归零报告</p>
+    </div>
+  </div>
+  <div class="lights" id="lights">
+    <div class="light" data-key="llm"><i></i><span>大模型</span></div>
+    <div class="light" data-key="embedding"><i></i><span>嵌入</span></div>
+    <div class="light" data-key="rerank"><i></i><span>重排</span></div>
+    <div class="light" data-key="mineru"><i></i><span>解析</span></div>
+    <div class="light" data-key="lightrag"><i></i><span>图谱</span></div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-view="chat">问答</button>
+  <button class="tab" data-view="library">资料库</button>
+  <button class="tab" data-view="wiki">Wiki</button>
+  <button class="tab" data-view="graph">图谱</button>
+</nav>
+
+<main>
+
+  <!-- ============ 问答 ============ -->
+  <section class="view active" id="view-chat">
+    <div class="chat-layout">
+      <div class="chat-main">
+        <div class="mode-bar">
+          <span class="mode-label">检索方式</span>
+          <div class="segmented" id="modeGroup">
+            <label><input type="radio" name="mode" value="vector" checked /><span>向量检索</span></label>
+            <label><input type="radio" name="mode" value="graph" /><span>图谱检索</span></label>
+            <label><input type="radio" name="mode" value="wiki" /><span>Wiki 检索</span></label>
+          </div>
+          <span class="hint" id="modeHint"></span>
+        </div>
+
+        <div class="messages" id="messages">
+          <div class="welcome">
+            <h2>问试验报告里的问题</h2>
+            <p>三种检索方式共用同一批材料，答案带出处。可以先试试：</p>
+            <div class="samples">
+              <button class="sample">TS-2024-0517 试车中涡轮泵出口压力 12 Hz 脉动的原因和处置措施是什么？</button>
+              <button class="sample">历次涡轮泵汽蚀故障都用了哪些处置措施？</button>
+              <button class="sample">贮箱增压压力的要求是多少？</button>
+            </div>
+          </div>
+        </div>
+
+        <form class="ask" id="askForm">
+          <textarea id="question" rows="1" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>
+          <button type="submit" id="sendBtn">提问</button>
+          <button type="button" id="stopBtn" class="ghost" hidden>停止</button>
+        </form>
+      </div>
+
+      <aside class="trace" id="tracePanel">
+        <div class="trace-head">
+          <span>检索过程</span>
+          <button id="traceToggle" class="ghost small">收起</button>
+        </div>
+        <div class="trace-body" id="traceBody">
+          <p class="muted">发送问题后，这里逐步显示：校验 → 召回 → 重排 → 生成。</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 资料库 ============ -->
+  <section class="view" id="view-library">
+    <div class="library">
+      <div class="dropzone" id="dropzone">
+        <strong>拖文件到这里，或点击选择</strong>
+        <span>PDF / Word / Excel / PPT / OFD / HTML / CSV / 图片，单文件 ≤ 100 MB</span>
+        <input type="file" id="fileInput" multiple hidden
+               accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.ofd,.html,.htm,.csv,.rtf,.epub,.png,.jpg,.jpeg,.webp,.bmp,.tiff" />
+      </div>
+
+      <div class="toolbar">
+        <span class="badge" id="parseBadge">解析：未知</span>
+        <span class="badge" id="graphBadge">图谱：未知</span>
+        <label class="check"><input type="checkbox" id="buildGraph" checked /> 同时建图谱</label>
+        <span class="grow"></span>
+        <button class="ghost" id="refreshDocs">刷新</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="docsTable">
+          <thead>
+            <tr>
+              <th>文档编号</th><th>文件名</th><th>页数</th><th>块数</th>
+              <th>三路索引</th><th>进度</th><th>更新时间</th><th></th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="8" class="muted">还没有文档。先上传一份试验报告试试。</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Wiki ============ -->
+  <section class="view" id="view-wiki">
+    <div class="wiki-view">
+      <aside class="wiki-list" id="wikiList"><p class="muted">还没有页面。入库完成后会自动生成。</p></aside>
+      <article class="wiki-article">
+        <div class="wiki-head">
+          <h2 id="wikiTitle">选择一个页面</h2>
+          <span class="grow"></span>
+          <button class="ghost small" id="wikiEdit" hidden>编辑</button>
+          <button class="small" id="wikiSave" hidden>保存</button>
+        </div>
+        <div class="markdown" id="wikiBody"><p class="muted">左侧选一个词条，看它讲了什么，以及每句话出自哪份文档。</p></div>
+        <textarea class="wiki-editor" id="wikiEditor" hidden></textarea>
+        <div class="sources" id="wikiSources"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 图谱 ============ -->
+  <section class="view" id="view-graph">
+    <div class="graph-view">
+      <form class="inline-form" id="graphForm">
+        <input id="graphQ" placeholder="输入实体名，如：涡轮泵汽蚀" />
+        <button type="submit">查关联</button>
+      </form>
+      <div class="chips" id="graphLabels"></div>
+      <div id="graphResult"><p class="muted">输入一个实体，看它在文档里连到了什么。实体从 LightRAG 的图里取。</p></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<script src="graph.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

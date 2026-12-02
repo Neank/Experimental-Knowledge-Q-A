@@ -1,0 +1,32 @@
+# 密钥（这个规则对所有层级的 .env 都生效，包括 services/lightrag/.env）
+.env
+
+# 两个外部服务：各自 clone 与安装，不进本仓库
+services/
+
+# 运行产物
+data/
+kb.sqlite3
+blobs/
+.mineru-service.lock
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本地临时文件
+_*.json
+_*.txt
+_*.log
+app.log
+*.log
+
+# agent
+.workbuddy
