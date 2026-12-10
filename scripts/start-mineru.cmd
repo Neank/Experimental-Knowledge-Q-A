@@ -4,6 +4,7 @@ setlocal
 title MinerU 解析服务 (8001)
 
 rem 启动 MinerU 解析服务（127.0.0.1:8001）
+rem 用法：双击本文件，或在项目根目录执行 scripts\start-mineru.cmd
 rem
 rem 三代环境变量在这里钉死，不靠人记：
 rem   MINERU_DEVICE_MODE=cpu / MINERU_TABLE_DEVICE=cpu  本机无 GPU，省掉 CUDA 探测

@@ -191,7 +191,7 @@ async def parse_file(
             _extract(content.content, out_dir)
     except httpx.ConnectError as exc:
         raise ParseError(
-            f"解析服务未启动（{settings.mineru_api_url}），先运行 scripts\\start-all.ps1"
+            f"解析服务未启动（{settings.mineru_api_url}），先运行 scripts\\start-all.cmd"
         ) from exc
     except httpx.HTTPError as exc:
         raise ParseError(f"与解析服务通信失败：{exc}") from exc

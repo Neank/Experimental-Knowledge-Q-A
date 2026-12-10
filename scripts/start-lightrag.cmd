@@ -4,7 +4,7 @@ setlocal
 title LightRAG 图谱服务 (9621)
 
 rem 启动 LightRAG 图谱服务（127.0.0.1:9621）
-rem 用法：双击本文件，或在项目根目录执行 scripts\start-lightrag.bat
+rem 用法：双击本文件，或在项目根目录执行 scripts\start-lightrag.cmd
 
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"

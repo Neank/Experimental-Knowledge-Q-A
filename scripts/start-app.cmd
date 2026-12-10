@@ -29,7 +29,7 @@ for /f "tokens=2,5" %%A in ('%SystemRoot%\System32\netstat.exe -ano ^| %SystemRo
     if /i "%%A"=="127.0.0.1:8000" set "BUSY=%%B"
 )
 if not defined BUSY goto :port_free
-echo [错误] 127.0.0.1:8000 已被占用（PID %BUSY%），先运行 scripts\stop-all.bat 或换 APP_PORT。
+echo [错误] 127.0.0.1:8000 已被占用（PID %BUSY%），先运行 scripts\stop-all.cmd 或换 APP_PORT。
 pause
 exit /b 1
 

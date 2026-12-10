@@ -4,6 +4,7 @@ setlocal
 title 停止服务
 
 rem 停掉三个进程：先按端口找监听者，再核对进程名，只杀本项目的 python / lightrag / mineru。
+rem 用法：双击本文件，或在项目根目录执行 scripts\stop-all.cmd
 rem 本机 8001 上还有 Docker（com.docker.backend、wslrelay）在听 0.0.0.0 / [::1]，
 rem 所以既限定 127.0.0.1，也限制进程名，避免误伤别的服务。
 

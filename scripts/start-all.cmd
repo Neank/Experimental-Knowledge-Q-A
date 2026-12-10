@@ -22,15 +22,15 @@ if errorlevel 1 (
 )
 
 echo == 1/3 MinerU 解析服务 (8001) ==
-start "MinerU 8001" cmd /k start-mineru.bat
+start "MinerU 8001" cmd /k start-mineru.cmd
 call :wait_health "http://127.0.0.1:8001/v1/health" "MinerU" 120
 
 echo == 2/3 LightRAG 图谱服务 (9621) ==
-start "LightRAG 9621" cmd /k start-lightrag.bat
+start "LightRAG 9621" cmd /k start-lightrag.cmd
 call :wait_health "http://127.0.0.1:9621/health" "LightRAG" 90
 
 echo == 3/3 主程序 (8000) ==
-start "主程序 8000" cmd /k start-app.bat
+start "主程序 8000" cmd /k start-app.cmd
 call :wait_health "http://127.0.0.1:8000/api/system/health" "主程序" 60
 if errorlevel 1 (
     echo.

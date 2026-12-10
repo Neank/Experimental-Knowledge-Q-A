@@ -38,11 +38,11 @@ Copy-Item .env.example .env      # 填 LightRAG 自己的模型密钥；注意�
 双击，或在项目根目录执行：
 
 ```bat
-scripts\start-all.bat    :: 按序拉起三个进程，等健康检查，再打开浏览器
-scripts\stop-all.bat     :: 按 127.0.0.1:8000/8001/9621 停掉
+scripts\start-all.cmd    :: 按序拉起三个进程，等健康检查，再打开浏览器
+scripts\stop-all.cmd     :: 按 127.0.0.1:8000/8001/9621 停掉
 ```
 
-只想单开某一个：`scripts\start-mineru.bat` / `start-lightrag.bat` / `start-app.bat`。
+只想单开某一个：`scripts\start-mineru.cmd` / `start-lightrag.cmd` / `start-app.cmd`。
 
 停止只认 `127.0.0.1` 上的监听且进程名必须是本项目的 `python.exe` / `lightrag-server.exe`，本机 Docker 占着的 `0.0.0.0:8001`、`[::1]:8001` 不会被误杀。
 
