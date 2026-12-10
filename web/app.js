@@ -176,7 +176,10 @@ function paintLights(h) {
     }
   }
   const wikiRadio = $('input[name="mode"][value="wiki"]');
-  if (wikiRadio) wikiRadio.disabled = !h.wiki_pages;
+  if (wikiRadio) {
+    wikiRadio.disabled = false;
+    wikiRadio.title = h.wiki_pages ? "" : "当前没有 Wiki 页面，入库完成后即可检索";
+  }
 
   const modelsOk = ["llm", "embedding", "rerank"].every((k) => map[k]?.ok);
   $("#sendBtn").disabled = !modelsOk;
@@ -266,8 +269,6 @@ async function ask(question) {
   $("#question").value = "";
   autoGrow($("#question"));
 
-  const welcome = $(".welcome");
-  if (welcome) welcome.remove();
   addMessage("user", question);
   const box = addMessage("assistant", "");
   const bubble = $(".bubble", box);
@@ -413,11 +414,70 @@ function autoGrow(el) {
   el.style.height = Math.min(el.scrollHeight, 160) + "px";
 }
 
-/* 引用角标点击：在检索过程里找到对应条目 */
+function hideWikiCitation() {
+  const pop = $("#wikiCitePopover");
+  if (pop) pop.hidden = true;
+}
+
+function showWikiCitation(cite, citation) {
+  let pop = $("#wikiCitePopover");
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "wikiCitePopover";
+    pop.className = "wiki-cite-popover";
+    document.body.appendChild(pop);
+  }
+  const place = [citation.doc_no, citation.page ? `第 ${citation.page} 页` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  pop.innerHTML = `
+    <div class="wiki-cite-head">
+      <span>引用 [${citation.n}]</span>
+      <button type="button" class="ghost small" data-close-wiki-cite>关闭</button>
+    </div>
+    <div class="wiki-cite-meta">${esc(place || "Wiki 来源")} · <code>${esc(citation.chunk_id)}</code></div>
+    <div class="wiki-cite-text">${esc(citation.snippet || "未找到原文摘录")}</div>`;
+  pop.hidden = false;
+
+  requestAnimationFrame(() => {
+    const pad = 16;
+    const gap = 8;
+    const rect = cite.getBoundingClientRect();
+    const left = Math.min(
+      Math.max(pad, rect.left),
+      Math.max(pad, window.innerWidth - pop.offsetWidth - pad)
+    );
+    let top = rect.bottom + gap;
+    if (top + pop.offsetHeight > window.innerHeight - pad) {
+      top = Math.max(pad, rect.top - pop.offsetHeight - gap);
+    }
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  });
+}
+
+/* 引用角标点击：问答显示检索条目，Wiki 显示真实原文片段 */
 document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-wiki-cite]")) {
+    hideWikiCitation();
+    return;
+  }
   const cite = e.target.closest(".cite");
-  if (!cite) return;
+  if (!cite) {
+    if (!e.target.closest("#wikiCitePopover")) hideWikiCitation();
+    return;
+  }
   const n = cite.dataset.n;
+  if (cite.closest("#wikiBody")) {
+    const citation = state.currentWiki?.citations?.find((x) => String(x.n) === String(n));
+    if (!citation) {
+      toast(`未找到引用 [${n}] 的来源`);
+      return;
+    }
+    showWikiCitation(cite, citation);
+    return;
+  }
+  hideWikiCitation();
   const c = state.citations.find((x) => String(x.n) === String(n));
   if (!c) return;
   const panel = $("#tracePanel");
@@ -524,7 +584,8 @@ async function docAction(docId, act, btn) {
       btn.disabled = true;
       const r = await api(`/api/documents/${docId}`, { method: "DELETE" });
       toast(`已删除：${r.vector}｜${r.graph}｜${r.wiki}`);
-      loadDocs();
+      state.currentWiki = null;
+      await Promise.all([loadDocs(), loadWiki(), refreshHealth()]);
     } else if (act === "regraph") {
       btn.disabled = true;
       btn.textContent = "已提交";
@@ -619,6 +680,21 @@ async function searchGraph(q) {
 
 /* ---------------------------------------------------------------- Wiki */
 
+function resetWiki() {
+  state.currentWiki = null;
+  $$(".wiki-item").forEach((el) => el.classList.remove("active"));
+  $("#wikiTitle").textContent = "还没有页面";
+  $("#wikiBody").innerHTML = `<p class="muted">入库完成后会自动生成 Wiki 页面。</p>`;
+  $("#wikiBody").hidden = false;
+  $("#wikiEditor").value = "";
+  $("#wikiEditor").hidden = true;
+  $("#wikiEdit").hidden = true;
+  $("#wikiEdit").textContent = "编辑";
+  $("#wikiSave").hidden = true;
+  $("#wikiSources").innerHTML = "";
+  hideWikiCitation();
+}
+
 async function loadWiki() {
   try {
     const data = await api("/api/browse/wiki/pages");
@@ -626,13 +702,15 @@ async function loadWiki() {
     const box = $("#wikiList");
     if (!state.wiki.length) {
       box.innerHTML = `<p class="muted">还没有页面。入库完成后会自动生成。</p>`;
+      resetWiki();
       return state.wiki;
     }
     box.innerHTML = state.wiki
-      .map((p) => `<div class="wiki-item" data-slug="${esc(p.slug)}">
-        <b>${esc(p.title)}</b><span>${esc(trim(p.summary, 40))}</span></div>`)
+      .map((p) => `<div class="wiki-item" data-slug="${esc(p.slug)}"><b>${esc(p.title)}</b></div>`)
       .join("");
-    if (!state.currentWiki) openWiki(state.wiki[0].slug);
+    const currentExists = state.wiki.some((page) => page.slug === state.currentWiki?.slug);
+    if (!currentExists) state.currentWiki = null;
+    if (!state.currentWiki) await openWiki(state.wiki[0].slug);
   } catch (e) {
     toast(`读取 Wiki 失败：${e.message}`);
   }
@@ -646,14 +724,18 @@ async function openWiki(slug) {
     $$(".wiki-item").forEach((el) => el.classList.toggle("active", el.dataset.slug === slug));
     $("#wikiTitle").textContent = page.title;
     $("#wikiBody").innerHTML = md(page.markdown);
+    $$(".cite", $("#wikiBody")).forEach((el) => {
+      el.title = `查看引用 [${el.dataset.n}] 的原文`;
+    });
     $("#wikiBody").hidden = false;
     $("#wikiEditor").hidden = true;
     $("#wikiSave").hidden = true;
     $("#wikiEdit").hidden = false;
     $("#wikiEdit").textContent = page.edited_by_human ? "编辑（已人工修改）" : "编辑";
     $("#wikiSources").innerHTML = page.sources && page.sources.length
-      ? `<b>来源</b>：` + page.sources.map((s) => `${esc(s.doc_no)} 第 ${s.page} 页 <code>${esc(s.chunk_id)}</code>`).join("；")
+      ? `<b>来源</b>：` + page.sources.map((s) => `[${esc(s.n)}] ${esc(s.doc_no)} 第 ${s.page} 页 <code>${esc(s.chunk_id)}</code>`).join("；")
       : "";
+    hideWikiCitation();
   } catch (e) {
     toast(`打开页面失败：${e.message}`);
   }
@@ -682,11 +764,6 @@ function bind() {
 
   $("#stopBtn").addEventListener("click", () => {
     if (state.controller) state.controller.abort();
-  });
-
-  $("#messages").addEventListener("click", (e) => {
-    const s = e.target.closest(".sample");
-    if (s) ask(s.textContent);
   });
 
   $("#traceToggle").addEventListener("click", () => {

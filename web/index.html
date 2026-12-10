@@ -47,23 +47,13 @@
           <span class="mode-label">检索方式</span>
           <div class="segmented" id="modeGroup">
             <label><input type="radio" name="mode" value="vector" checked /><span>向量检索</span></label>
-            <label><input type="radio" name="mode" value="graph" /><span>图谱检索</span></label>
             <label><input type="radio" name="mode" value="wiki" /><span>Wiki 检索</span></label>
+            <label><input type="radio" name="mode" value="graph" /><span>图谱检索</span></label>
           </div>
           <span class="hint" id="modeHint"></span>
         </div>
 
-        <div class="messages" id="messages">
-          <div class="welcome">
-            <h2>问试验报告里的问题</h2>
-            <p>三种检索方式共用同一批材料，答案带出处。可以先试试：</p>
-            <div class="samples">
-              <button class="sample">TS-2024-0517 试车中涡轮泵出口压力 12 Hz 脉动的原因和处置措施是什么？</button>
-              <button class="sample">历次涡轮泵汽蚀故障都用了哪些处置措施？</button>
-              <button class="sample">贮箱增压压力的要求是多少？</button>
-            </div>
-          </div>
-        </div>
+        <div class="messages" id="messages"></div>
 
         <form class="ask" id="askForm">
           <textarea id="question" rows="1" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>

@@ -79,21 +79,27 @@ async def wiki_page(slug: str) -> dict:
         if r["title"] and r["title"] in page["markdown"]
     ][:6]
 
-    sources = []
-    for chunk_id in _chunk_ids(page["slug"]):
-        row = db.get_chunks_by_ids([chunk_id]).get(chunk_id)
+    citation_ids = page.get("citation_sources") or page.get("sources") or []
+    source_rows = db.get_chunks_by_ids(citation_ids)
+    citations = []
+    for n, chunk_id in enumerate(citation_ids, 1):
+        row = source_rows.get(chunk_id)
         if row:
             doc = db.get_document(row["doc_id"])
-            sources.append(
+            citations.append(
                 {
+                    "n": n,
                     "doc_no": (doc or {}).get("doc_no") or "",
                     "page": row["page_from"],
                     "chunk_id": chunk_id,
+                    "heading_path": row["heading_path"] or "",
+                    "snippet": (row["text"] or "")[:800],
                 }
             )
 
     page["links"] = links
-    page["sources"] = sources
+    page["citations"] = citations
+    page["sources"] = citations
     return page
 
 
@@ -106,23 +112,3 @@ async def update_wiki_page(slug: str, payload: dict) -> dict:
     if not page:
         raise HTTPException(status_code=404, detail=f"页面 {slug} 不存在")
     return page
-
-
-def _chunk_ids(slug: str) -> list[str]:
-    """从页面正文里扫出 [1] 这类引用对应的来源块。
-
-    页面生成时没有把 chunk_id 写进正文（写在 YAML 头里），这里按 source_doc_ids
-    回退到"该文档的前若干块"，避免编造块号。
-    """
-    row = db.get_wiki_page(slug)
-    if not row:
-        return []
-    try:
-        doc_ids = json.loads(row["source_doc_ids"] or "[]")
-    except json.JSONDecodeError:
-        return []
-    out: list[str] = []
-    for doc_id in doc_ids[:2]:
-        rows = db.get_doc_chunks(doc_id)
-        out.extend(r["chunk_id"] for r in rows[:3])
-    return out[:6]

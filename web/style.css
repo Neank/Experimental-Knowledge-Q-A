@@ -127,15 +127,6 @@ main { height: calc(100vh - 110px); overflow: hidden; }
 .hint { font-size: 12px; color: var(--ink-2); }
 
 .messages { flex: 1; overflow-y: auto; padding: 22px 24px 8px; }
-.welcome { max-width: 720px; margin: 24px auto 0; }
-.welcome h2 { margin: 0 0 6px; font-size: 20px; color: var(--space); }
-.welcome p { color: var(--ink-2); margin: 0 0 14px; }
-.samples { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.sample {
-  text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px;
-  padding: 10px 14px; color: var(--ink); max-width: 640px;
-}
-.sample:hover { border-color: var(--gold); }
 
 .msg { max-width: 820px; margin: 0 auto 20px; }
 .msg .who { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
@@ -316,7 +307,6 @@ td.mono { font-family: var(--mono); font-size: 12px; }
 .wiki-item:hover { background: #f4f6fa; }
 .wiki-item.active { background: #eef3fb; }
 .wiki-item b { display: block; font-size: 13px; color: var(--space); font-weight: 600; }
-.wiki-item span { font-size: 11px; color: var(--ink-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiki-article { overflow-y: auto; padding: 22px 30px 60px; }
 .wiki-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 16px; }
 .wiki-head h2 { margin: 0; font-size: 20px; color: var(--space); }
@@ -326,6 +316,44 @@ td.mono { font-family: var(--mono); font-size: 12px; }
 }
 .sources { margin-top: 26px; border-top: 1px dashed var(--line); padding-top: 12px; font-size: 12px; color: var(--ink-2); }
 .sources b { color: var(--space); }
+.wiki-cite-popover {
+  position: fixed;
+  z-index: 1200;
+  width: min(480px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(15, 33, 54, 0.2);
+  color: var(--ink);
+}
+.wiki-cite-popover[hidden] { display: none; }
+.wiki-cite-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--space);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wiki-cite-head button {
+  margin-left: auto;
+  padding: 2px 7px;
+}
+.wiki-cite-meta {
+  margin-top: 5px;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.wiki-cite-text {
+  max-height: 240px;
+  margin-top: 9px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.65;
+}
 
 /* ---------------- Markdown ---------------- */
 .markdown { max-width: 760px; }

@@ -98,14 +98,25 @@ def _group_chunks(chunks: list[Chunk], labels: list[str]) -> list[tuple[str, lis
     return list(groups.items())
 
 
-def _front_matter(title: str, slug: str, aliases: list[str], sources: list[str]) -> str:
+def _front_matter(
+    title: str,
+    slug: str,
+    aliases: list[str],
+    sources: list[str],
+    citation_sources: list[str] | None = None,
+) -> str:
     alias_line = ", ".join(json.dumps(a, ensure_ascii=False) for a in aliases)
+    source_line = ", ".join(json.dumps(s, ensure_ascii=False) for s in sources)
+    citation_line = ", ".join(
+        json.dumps(s, ensure_ascii=False) for s in (citation_sources or sources)
+    )
     return (
         "---\n"
         f'title: "{title}"\n'
         f"slug: {slug}\n"
         f"aliases: [{alias_line}]\n"
-        f"sources: [{', '.join(sources)}]\n"
+        f"sources: [{source_line}]\n"
+        f"citation_sources: [{citation_line}]\n"
         f"updated_at: {db.now_iso()}\n"
         "---\n\n"
     )
@@ -159,14 +170,19 @@ async def build_for_doc(
         markdown = str(data["markdown"]).strip()
         summary = (data.get("summary") or markdown[:140]).strip()[:300]
         aliases = [str(a) for a in (data.get("aliases") or [])][:6]
-        sources = sorted({c.chunk_id for c in items})
+        # 提示词里的 [n] 对应 items 的原始顺序，必须按同一顺序持久化。
+        citation_sources = [c.chunk_id for c in items]
+        sources = sorted(set(citation_sources))
         src_docs = sorted({c.chunk_id.split("#")[0] for c in items})
 
         rel = f"{slug}.md"
         path: Path = settings.wiki_pages_dir / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            _front_matter(page_title, slug, aliases, sources) + markdown + "\n", encoding="utf-8"
+            _front_matter(page_title, slug, aliases, sources, citation_sources)
+            + markdown
+            + "\n",
+            encoding="utf-8",
         )
 
         db.upsert_wiki_page(
@@ -225,31 +241,58 @@ def read_page(slug: str) -> dict | None:
         return None
     text = path.read_text(encoding="utf-8")
     markdown = text
+    sources: list[str] = []
+    citation_sources: list[str] = []
     if text.startswith("---"):
         parts = text.split("---", 2)
         if len(parts) == 3:
             markdown = parts[2].strip()
+            sources = _front_list(parts[1], "sources")
+            citation_sources = _front_list(parts[1], "citation_sources")
     return {
         "slug": row["slug"],
         "title": row["title"],
         "aliases": json.loads(row["aliases"] or "[]"),
         "summary": row["summary"],
         "markdown": markdown,
+        "sources": sources,
+        "citation_sources": citation_sources or sources,
         "source_doc_ids": json.loads(row["source_doc_ids"] or "[]"),
         "edited_by_human": bool(row["edited_by_human"]),
         "updated_at": row["updated_at"],
     }
 
 
+def _front_list(metadata: str, name: str) -> list[str]:
+    prefix = f"{name}:"
+    for line in metadata.splitlines():
+        if not line.startswith(prefix):
+            continue
+        raw = line[len(prefix) :].strip()
+        if not (raw.startswith("[") and raw.endswith("]")):
+            return []
+        try:
+            values = json.loads(raw)
+        except json.JSONDecodeError:
+            # 兼容旧页面未加 JSON 引号的 sources: [id1, id2]。
+            values = [part.strip().strip("'\"") for part in raw[1:-1].split(",")]
+        return [str(value) for value in values if str(value).strip()]
+    return []
+
+
 async def save_page(slug: str, markdown: str) -> dict | None:
     row = db.get_wiki_page(slug)
     if not row:
         return None
+    current = read_page(slug)
     aliases = json.loads(row["aliases"] or "[]")
-    sources = json.loads(row["source_doc_ids"] or "[]")
+    sources = (current or {}).get("sources") or []
+    citation_sources = (current or {}).get("citation_sources") or sources
     path = settings.wiki_pages_dir / row["rel_path"]
     path.write_text(
-        _front_matter(row["title"], slug, aliases, sources) + markdown.strip() + "\n",
+        _front_matter(row["title"], slug, aliases, sources, citation_sources)
+        + markdown.strip()
+        + "\n",
         encoding="utf-8",
     )
     summary = markdown.strip().replace("\n", " ")[:160]
